@@ -1,0 +1,13 @@
+using System;
+using System.Collections.Generic;
+using Hospital.BusinessLayer.Entities;
+
+namespace Hospital.DataAccessLayer.Interfaces
+{
+    public interface IMedicalRecordDao
+    {
+        List<MedicalRecord> GetAll();
+        MedicalRecord GetByPatientId(Guid patientId);
+        void Save(MedicalRecord record);
+    }
+}

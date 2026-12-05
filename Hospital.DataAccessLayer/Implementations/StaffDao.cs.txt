@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hospital.BusinessLayer.Entities;
+using Hospital.DataAccessLayer.Interfaces;
+
+namespace Hospital.DataAccessLayer.Implementations
+{
+    public class StaffDao : IStaffDao
+    {
+        private const string FilePath = "staff.xml";
+
+        public List<Staff> GetAll() => XmlStorageHelper.LoadFromFile<Staff>(FilePath);
+
+        public Staff GetById(Guid id) => GetAll().FirstOrDefault(s => s.Id == id);
+
+        public List<Doctor> GetDoctorsByDepartment(string department) =>
+            GetAll().OfType<Doctor>().Where(d => d.Department == department).ToList();
+
+        public List<Nurse> GetNursesByDepartment(string department) =>
+            GetAll().OfType<Nurse>().Where(n => n.Department == department).ToList();
+
+        public void Save(Staff staff)
+        {
+            var list = GetAll();
+            var index = list.FindIndex(s => s.Id == staff.Id);
+
+            if (index >= 0) list[index] = staff;
+            else list.Add(staff);
+
+            XmlStorageHelper.SaveToFile(FilePath, list);
+        }
+    }
+}
+

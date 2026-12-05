@@ -1,0 +1,29 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hospital.BusinessLayer.Entities;
+using Hospital.DataAccessLayer.Interfaces;
+
+namespace Hospital.DataAccessLayer.Implementations
+{
+    public class MedicalRecordDao : IMedicalRecordDao
+    {
+        private const string FilePath = "medical_records.xml";
+
+        public List<MedicalRecord> GetAll() => XmlStorageHelper.LoadFromFile<MedicalRecord>(FilePath);
+
+        public MedicalRecord GetByPatientId(Guid patientId) =>
+            GetAll().FirstOrDefault(r => r.PatientId == patientId);
+
+        public void Save(MedicalRecord record)
+        {
+            var list = GetAll();
+            var index = list.FindIndex(r => r.Id == record.Id);
+
+            if (index >= 0) list[index] = record;
+            else list.Add(record);
+
+            XmlStorageHelper.SaveToFile(FilePath, list);
+        }
+    }
+}
