@@ -1,0 +1,7 @@
+namespace Hospital.BusinessLayer.Entities
+{
+    public class Nurse : Staff
+    {
+        public string Category { get; set; }
+    }
+}

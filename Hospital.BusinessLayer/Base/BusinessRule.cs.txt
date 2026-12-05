@@ -1,0 +1,23 @@
+using System;
+
+namespace Hospital.BusinessLayer.Base
+{
+    public class BusinessRule
+    {
+        public string PropertyName { get; }
+        public string ErrorMessage { get; }
+        public Func<bool> RuleDelegate { get; }
+
+        public BusinessRule(string propertyName, string errorMessage, Func<bool> ruleDelegate)
+        {
+            PropertyName = propertyName;
+            ErrorMessage = errorMessage;
+            RuleDelegate = ruleDelegate;
+        }
+
+        public bool Validate()
+        {
+            return RuleDelegate();
+        }
+    }
+}

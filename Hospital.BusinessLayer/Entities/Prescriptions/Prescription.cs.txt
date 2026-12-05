@@ -1,0 +1,28 @@
+using System;
+using System.Xml.Serialization;
+using Hospital.BusinessLayer.Base;
+
+namespace Hospital.BusinessLayer.Entities.Prescriptions
+{
+    [XmlInclude(typeof(MedicationPrescription))]
+    [XmlInclude(typeof(DiagnosticPrescription))]
+    [XmlInclude(typeof(PreventivePrescription))]
+    public abstract class Prescription : BusinessObject
+    {
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid PrescribedByDoctorId { get; set; }
+        public string Description { get; set; }
+        public bool IsCompleted { get; set; }
+        public DateTime? CompletedDate { get; set; }
+        public string ExecutedByStaffName { get; set; }
+
+        protected override void RegisterRules()
+        {
+            AddRule(new BusinessRule(nameof(Description), "Описание назначения не может быть пустым.",
+                () => !string.IsNullOrWhiteSpace(Description)));
+
+            AddRule(new BusinessRule(nameof(PrescribedByDoctorId), "Не указан врач, выписавший назначение.",
+                () => PrescribedByDoctorId != Guid.Empty));
+        }
+    }
+}

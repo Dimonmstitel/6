@@ -1,0 +1,43 @@
+using System.Collections.Generic;
+using System.Xml.Serialization;
+
+namespace Hospital.BusinessLayer.Base
+{
+    public abstract class BusinessObject
+    {
+        private readonly List<BusinessRule> _rules = new List<BusinessRule>();
+        private readonly List<string> _errors = new List<string>();
+
+        [XmlIgnore]
+        public IReadOnlyList<string> Errors => _errors.AsReadOnly();
+
+        protected void AddRule(BusinessRule rule)
+        {
+            _rules.Add(rule);
+        }
+
+        protected void ClearRules()
+        {
+            _rules.Clear();
+        }
+
+        protected abstract void RegisterRules();
+
+        public virtual bool IsValid()
+        {
+            _errors.Clear();
+            ClearRules();
+            RegisterRules();
+
+            foreach (var rule in _rules)
+            {
+                if (!rule.Validate())
+                {
+                    _errors.Add(rule.ErrorMessage);
+                }
+            }
+
+            return _errors.Count == 0;
+        }
+    }
+}

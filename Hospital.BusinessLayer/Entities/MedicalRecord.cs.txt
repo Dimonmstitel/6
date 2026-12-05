@@ -1,0 +1,29 @@
+using System;
+using System.Collections.Generic;
+using Hospital.BusinessLayer.Base;
+using Hospital.BusinessLayer.Entities.Prescriptions;
+
+namespace Hospital.BusinessLayer.Entities
+{
+    public class MedicalRecord : BusinessObject
+    {
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid PatientId { get; set; }
+        public DateTime AdmissionDate { get; set; } = DateTime.Now;
+        public DateTime? DischargeDate { get; set; }
+        public string InitialDiagnosis { get; set; }
+        public List<Prescription> Prescriptions { get; set; } = new List<Prescription>();
+
+        protected override void RegisterRules()
+        {
+            AddRule(new BusinessRule(nameof(PatientId), "ЭМК должна быть привязана к пациенту.",
+                () => PatientId != Guid.Empty));
+
+            AddRule(new BusinessRule(nameof(InitialDiagnosis), "Диагноз при поступлении обязателен.",
+                () => !string.IsNullOrWhiteSpace(InitialDiagnosis)));
+
+            AddRule(new BusinessRule(nameof(DischargeDate), "Дата выписки не может быть раньше даты поступления.",
+                () => !DischargeDate.HasValue || DischargeDate.Value >= AdmissionDate));
+        }
+    }
+}

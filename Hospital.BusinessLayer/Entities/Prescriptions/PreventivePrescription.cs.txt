@@ -1,0 +1,21 @@
+using Hospital.BusinessLayer.Base;
+
+namespace Hospital.BusinessLayer.Entities.Prescriptions
+{
+    public class PreventivePrescription : Prescription
+    {
+        public string ProcedureName { get; set; }
+        public int SessionsCount { get; set; }
+
+        protected override void RegisterRules()
+        {
+            base.RegisterRules();
+
+            AddRule(new BusinessRule(nameof(ProcedureName), "Укажите название профилактической процедуры.",
+                () => !string.IsNullOrWhiteSpace(ProcedureName)));
+
+            AddRule(new BusinessRule(nameof(SessionsCount), "Количество сеансов должно быть больше 0.",
+                () => SessionsCount > 0));
+        }
+    }
+}

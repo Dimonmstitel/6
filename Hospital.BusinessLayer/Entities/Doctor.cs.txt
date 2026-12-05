@@ -1,0 +1,18 @@
+using Hospital.BusinessLayer.Base;
+
+namespace Hospital.BusinessLayer.Entities
+{
+    public class Doctor : Staff
+    {
+        public string Specialization { get; set; }
+        public bool IsOnDuty { get; set; }
+
+        protected override void RegisterRules()
+        {
+            base.RegisterRules();
+
+            AddRule(new BusinessRule(nameof(Specialization), "У врача должна быть указана специализация.",
+                () => !string.IsNullOrWhiteSpace(Specialization)));
+        }
+    }
+}

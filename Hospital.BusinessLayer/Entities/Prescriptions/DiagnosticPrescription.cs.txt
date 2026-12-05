@@ -1,0 +1,18 @@
+using Hospital.BusinessLayer.Base;
+
+namespace Hospital.BusinessLayer.Entities.Prescriptions
+{
+    public class DiagnosticPrescription : Prescription
+    {
+        public string ExaminationType { get; set; }
+        public string ResultSummary { get; set; }
+
+        protected override void RegisterRules()
+        {
+            base.RegisterRules();
+
+            AddRule(new BusinessRule(nameof(ExaminationType), "Укажите вид диагностического исследования.",
+                () => !string.IsNullOrWhiteSpace(ExaminationType)));
+        }
+    }
+}
