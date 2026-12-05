@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Hospital.BusinessLayer.Entities;
+using Hospital.BusinessLayer.Entities.Prescriptions;
+using Hospital.DataAccessLayer.Implementations;
+using Hospital.DataAccessLayer.Interfaces;
+
+namespace Hospital.ServiceLayer
+{
+    // ** Facade pattern
+    // ** Repository pattern
+    public class HospitalService : IHospitalService
+    {
+        private static readonly IPatientDao _patientDao = new PatientDao();
+        private static readonly IStaffDao _staffDao = new StaffDao();
+        private static readonly IMedicalRecordDao _recordDao = new MedicalRecordDao();
+
+        public void RegisterStaff(Staff staff)
+        {
+            if (!staff.IsValid())
+                throw new ArgumentException(string.Join("; ", staff.Errors));
+            _staffDao.Save(staff);
+        }
+
+        public List<Staff> GetAllStaff() => _staffDao.GetAll();
+
+        public List<Doctor> GetDoctorsByDepartment(string department) =>
+            _staffDao.GetDoctorsByDepartment(department);
+
+        public List<Nurse> GetNursesByDepartment(string department) =>
+            _staffDao.GetNursesByDepartment(department);
+
+        public void AdmitPatient(Patient patient, string initialDiagnosis, string department)
+        {
+            patient.Department = department;
+            if (!patient.IsValid())
+                throw new ArgumentException(string.Join("; ", patient.Errors));
+
+            var record = new MedicalRecord
+            {
+                PatientId = patient.Id,
+                InitialDiagnosis = initialDiagnosis
+            };
+
+            if (!record.IsValid())
+                throw new ArgumentException(string.Join("; ", record.Errors));
+
+            _patientDao.Save(patient);
+            _recordDao.Save(record);
+        }
+
+        public void AssignDoctor(Guid patientId, Guid doctorId)
+        {
+            var patient = _patientDao.GetById(patientId)
+                ?? throw new InvalidOperationException("Пациент не найден.");
+            var doctor = _staffDao.GetById(doctorId) as Doctor
+                ?? throw new InvalidOperationException("Врач не найден.");
+
+            if (patient.Department != doctor.Department)
+                throw new InvalidOperationException("Врач и пациент должны находиться в одном отделении.");
+
+            patient.AttendingDoctorId = doctor.Id;
+            _patientDao.Save(patient);
+        }
+
+        public List<Patient> GetActivePatients() =>
+            _patientDao.GetAll().Where(p => !p.IsDischarged).ToList();
+
+        public MedicalRecord GetPatientRecord(Guid patientId) =>
+            _recordDao.GetByPatientId(patientId);
+
+        public void AddPrescription(Guid patientId, Prescription prescription)
+        {
+            if (!prescription.IsValid())
+                throw new ArgumentException(string.Join("; ", prescription.Errors));
+
+            var record = _recordDao.GetByPatientId(patientId)
+                ?? throw new InvalidOperationException("ЭМК пациента не найдена.");
+
+            record.Prescriptions.Add(prescription);
+            _recordDao.Save(record);
+        }
+
+        public void CompletePrescription(Guid patientId, Guid prescriptionId, Guid staffId)
+        {
+            var record = _recordDao.GetByPatientId(patientId)
+                ?? throw new InvalidOperationException("ЭМК не найдена.");
+            var prescription = record.Prescriptions.FirstOrDefault(p => p.Id == prescriptionId)
+                ?? throw new InvalidOperationException("Назначение не найдено.");
+            var staff = _staffDao.GetById(staffId)
+                ?? throw new InvalidOperationException("Сотрудник не найден.");
+
+            if (prescription is MedicationPrescription && !(staff is Nurse))
+                throw new InvalidOperationException("Медикаментозные назначения выполняет только медсестра.");
+
+            if (!(prescription is MedicationPrescription) && !(staff is Doctor))
+                throw new InvalidOperationException("Диагностические и профилактические назначения выполняет только врач.");
+
+            prescription.IsCompleted = true;
+            prescription.CompletedDate = DateTime.Now;
+            prescription.ExecutedByStaffName = staff.FullName;
+
+            _recordDao.Save(record);
+        }
+
+        public string DischargePatientAndGetEpicrisis(Guid patientId)
+        {
+            var patient = _patientDao.GetById(patientId)
+                ?? throw new InvalidOperationException("Пациент не найден.");
+            var record = _recordDao.GetByPatientId(patientId)
+                ?? throw new InvalidOperationException("ЭМК не найдена.");
+
+            patient.IsDischarged = true;
+            record.DischargeDate = DateTime.Now;
+
+            _patientDao.Save(patient);
+            _recordDao.Save(record);
+
+            var sb = new StringBuilder();
+            sb.AppendLine("=========================================");
+            sb.AppendLine("            ВЫПИСНОЙ ЭПИКРИЗ             ");
+            sb.AppendLine("=========================================");
+            sb.AppendLine($"Пациент: {patient.FullName} (Д.р.: {patient.BirthDate:dd.MM.yyyy})");
+            sb.AppendLine($"Отделение: {patient.Department}");
+            sb.AppendLine($"Период лечения: {record.AdmissionDate:dd.MM.yyyy} — {record.DischargeDate:dd.MM.yyyy}");
+            sb.AppendLine($"Диагноз при поступлении: {record.InitialDiagnosis}");
+            sb.AppendLine("Выполненные назначения:");
+
+            var completed = record.Prescriptions.Where(p => p.IsCompleted).ToList();
+            if (completed.Count == 0)
+            {
+                sb.AppendLine(" - Выполненных назначений нет.");
+            }
+            else
+            {
+                foreach (var p in completed)
+                {
+                    sb.AppendLine($" - {p.Description} (Выполнил: {p.ExecutedByStaffName}, {p.CompletedDate:dd.MM.yyyy})");
+                }
+            }
+            sb.AppendLine("=========================================");
+            return sb.ToString();
+        }
+    }
+}

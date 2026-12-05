@@ -1,0 +1,27 @@
+using System;
+using System.Collections.Generic;
+using Hospital.BusinessLayer.Entities;
+using Hospital.BusinessLayer.Entities.Prescriptions;
+
+namespace Hospital.ServiceLayer
+{
+    public interface IHospitalService
+    {
+        // Персонал
+        void RegisterStaff(Staff staff);
+        List<Staff> GetAllStaff();
+        List<Doctor> GetDoctorsByDepartment(string department);
+        List<Nurse> GetNursesByDepartment(string department);
+
+        // Пациенты и ЭМК
+        void AdmitPatient(Patient patient, string initialDiagnosis, string department);
+        void AssignDoctor(Guid patientId, Guid doctorId);
+        List<Patient> GetActivePatients();
+        MedicalRecord GetPatientRecord(Guid patientId);
+
+        // Назначения и выписка
+        void AddPrescription(Guid patientId, Prescription prescription);
+        void CompletePrescription(Guid patientId, Guid prescriptionId, Guid staffId);
+        string DischargePatientAndGetEpicrisis(Guid patientId);
+    }
+}
