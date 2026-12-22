@@ -23,6 +23,11 @@ namespace Hospital.BusinessLayer.Entities
 
             AddRule(new BusinessRule(nameof(Department), "Не указано отделение для госпитализации.",
                 () => !string.IsNullOrWhiteSpace(Department)));
+            AddRule(new BusinessRule(nameof(FullName),
+    "ФИО не должно содержать цифры.",
+    () => string.IsNullOrWhiteSpace(FullName) || !FullName.Any(char.IsDigit)
+));
+
         }
     }
 }
