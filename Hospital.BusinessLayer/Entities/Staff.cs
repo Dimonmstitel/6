@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Xml.Serialization;
 using Hospital.BusinessLayer.Base;
